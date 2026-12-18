@@ -1,0 +1,603 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useOutletContext } from "react-router-dom";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ChevronRight,
+  CirclePlus,
+  GitBranch,
+  RefreshCw,
+  Search,
+  Users,
+} from "lucide-react";
+import { getMembershipDirectory } from "../../services/membershipService";
+import { useAuth } from "../auth/AuthContext";
+import AddMembershipModal from "./AddMembershipModal";
+import MembershipImportModal from "./import/MembershipImportModal";
+import { getMembershipHeadPhotoUrl } from "../../services/membership/membershipPhotoService";
+
+const FILTERS = ["All", "Active", "Inactive"];
+
+const membershipNumberCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
+
+function StatusBadge({ status }) {
+  const active = status === "Active";
+
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-[11px] font-semibold ${
+        active ? "bg-[#e5f6ec] text-[#159568]" : "bg-[#eeeeef] text-[#53555e]"
+      }`}
+    >
+      {status || "Unknown"}
+    </span>
+  );
+}
+
+function ActionButton({
+  children,
+  onClick,
+  primary = false,
+  disabled = false,
+  title,
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      className={`inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[15px] border px-4 py-2.5 text-[13px] font-semibold transition sm:px-5 ${
+        primary
+          ? "border-transparent bg-[var(--text-primary)] text-[var(--background)] hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
+          : "border-[var(--border-soft)] bg-[var(--surface-raised)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
+      } disabled:cursor-not-allowed disabled:opacity-50`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function getDisplayNumber(membership) {
+  const number =
+    membership.display_number ??
+    membership.membership_number ??
+    membership.annual_number ??
+    null;
+
+  if (number === null || number === "") return "—";
+
+  return String(number);
+}
+
+function MembershipCard({ membership, onOpen }) {
+  const displayNumber = getDisplayNumber(membership);
+  const isBranch = membership.is_branch === true;
+
+  const area = [membership.area, membership.city].filter(Boolean).join(", ");
+
+  const imageUrl =
+    getMembershipHeadPhotoUrl(membership.head_photo_path) ||
+    membership.head_photo_url ||
+    membership.photo_url ||
+    membership.head_photo;
+
+  return (
+    <article
+      data-membership-mode={isBranch ? "branch" : "household"}
+      role="link"
+      tabIndex={0}
+      aria-label={`Open membership ${displayNumber}`}
+      onClick={() => onOpen(membership)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onOpen(membership);
+        }
+      }}
+      className="group relative isolate h-[290px] cursor-pointer overflow-hidden rounded-[24px] border border-white/60 bg-[#252525] shadow-[0_4px_15px_rgba(15,15,20,0.08)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-white/80 hover:shadow-[0_14px_32px_rgba(15,15,20,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536bd6] focus-visible:ring-offset-2"
+    >
+      {imageUrl ? (
+        <img
+          src={imageUrl}
+          alt={
+            membership.card_head_name ||
+            membership.head_name ||
+            membership.head?.name ||
+            "Head not assigned"
+          }
+          className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+        />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#777984] via-[#41434c] to-[#17181d]">
+          <img
+            src="https://csyylshgxedhvojaikph.supabase.co/storage/v1/object/sign/ChurchDeskBucket/membership-photos/Minimalist%20Geometric%20Family%20Icon.jpg?token=eyJraWQiOiI2YjYzNzg2Mi02MzQwLTQzODktOTFmMy0zNDllZWRjNjU4OTYiLCJhbGciOiJIUzUxMiJ9.eyJ1cmwiOiJDaHVyY2hEZXNrQnVja2V0L21lbWJlcnNoaXAtcGhvdG9zL01pbmltYWxpc3QgR2VvbWV0cmljIEZhbWlseSBJY29uLmpwZyIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3OTYwNjEzNzMsImV4cCI6MTgyNzU5NzM3M30.tCykejlpI5FIEIjnS39uePZjaVo3-p0LfVcMzQRQpWoV7VRIHpAYow-c01Rx91xS6_o-evX6KyvaMX-YLPDyEQ"
+            alt={
+              membership.card_head_name ||
+              membership.head_name ||
+              membership.head?.name ||
+              "Head not assigned"
+            }
+            className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+          />
+        </div>
+      )}
+
+      <div
+        className="pointer-events-none absolute inset-0 z-[5] bg-gradient-to-b from-black/0 via-black/5 via-[38%] to-black/85"
+        aria-hidden="true"
+      />
+
+      <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-br from-white/10 via-transparent to-transparent opacity-35 transition-opacity duration-300 group-hover:opacity-45" />
+
+      <div className="pointer-events-none absolute -inset-y-full -left-1/2 z-20 w-1/2 rotate-[25deg] bg-gradient-to-r from-transparent via-white/12 to-transparent transition-transform duration-700 ease-in-out group-hover:translate-x-[350%]" />
+
+      <div className="absolute right-4 top-4 z-30">
+        <span className="inline-flex h-10 min-w-8 items-center justify-center rounded-sm border border-white/30 bg-white/20 px-3 text-[20px] font-bold tracking-wide text-black shadow-sm backdrop-blur-xl">
+          {displayNumber}
+        </span>
+      </div>
+
+      <div className="absolute inset-x-0 bottom-0 z-30 p-5 sm:p-6">
+        <div className="transition-all duration-300 ease-out group-hover:-translate-y-1">
+          {isBranch && (
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm backdrop-blur-sm">
+              <GitBranch size={12} />
+              Branch of {membership.membership_number || "—"}
+            </div>
+          )}
+
+          <h2 className="!text-white line-clamp-2 max-w-[90%] text-[22px] font-bold leading-tight tracking-[-0.5px] drop-shadow-[0_2px_5px_rgba(0,0,0,0.75)] sm:text-[25px]">
+            {membership.card_head_name ||
+              membership.head_name ||
+              membership.head?.name ||
+              "Head not assigned"}
+          </h2>
+
+          <p className="mt-1 text-[12px] font-medium text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+            {area || "Location not recorded"}
+          </p>
+
+          {displayNumber === "—" && (
+            <p className="mt-1 text-[11px] text-white/80">
+              Awaiting membership number
+            </p>
+          )}
+        </div>
+
+        <div className="grid grid-rows-[0fr] opacity-0 blur-[2px] transition-all duration-300 ease-out group-hover:mt-4 group-hover:grid-rows-[1fr] group-hover:opacity-100 group-hover:blur-0 motion-reduce:transition-none">
+          <div className="overflow-hidden">
+            <div className="border-t border-white/25 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-[12px] font-medium text-white/90">
+                    {membership.member_count ?? 0}{" "}
+                    {(membership.member_count ?? 0) === 1
+                      ? "Member"
+                      : "Members"}
+                  </span>
+
+                  {!isBranch && membership.branch_count > 0 && (
+                    <span className="text-[12px] text-white/90">
+                      {membership.branch_count}{" "}
+                      {membership.branch_count === 1
+                        ? "Branch"
+                        : "Branches"}
+                    </span>
+                  )}
+                </div>
+
+                <span className="rounded-full border border-white/30 bg-black/40 px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm backdrop-blur-sm">
+                  {membership.membership_status || "Unknown"}
+                </span>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between text-[12px] font-semibold text-white">
+                <span>Membership Profile</span>
+
+                <span className="inline-flex items-center gap-1 transition-transform duration-300 group-hover:translate-x-1">
+                  View Profile
+                  <ChevronRight size={16} />
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="pointer-events-none absolute inset-0 z-20 rounded-[24px] border border-white/10 transition-colors duration-300 group-hover:border-white/30" />
+    </article>
+  );
+}
+
+export default function MembershipPage() {
+  const navigate = useNavigate();
+  const { searchValue, setSearchValue } = useOutletContext();
+
+  const { role, permissions } = useAuth();
+
+  const isFellowshipLeader = role === "Fellowship Leader";
+  const canManageMemberships =
+    !isFellowshipLeader && permissions.canWrite("membership");
+  const canExportMemberships =
+    !isFellowshipLeader && permissions.canDownload("membership");
+
+  const [directory, setDirectory] = useState([]);
+  const [activeRegister, setActiveRegister] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+
+  const loadDirectory = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const result = await getMembershipDirectory();
+
+      setDirectory(result?.memberships ?? result?.data ?? []);
+      setActiveRegister(result?.activeRegister ?? null);
+    } catch (err) {
+      console.error("Failed to load membership directory:", err);
+      setError(err.message || "Unable to load memberships.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDirectory();
+  }, [loadDirectory]);
+
+  const displayCards = useMemo(() => {
+    return directory.map((membership) => ({
+      ...membership,
+      card_head_name:
+        membership.card_head_name ||
+        membership.head_name ||
+        membership.head?.name ||
+        "Head not assigned",
+    }));
+  }, [directory]);
+
+  const filteredMemberships = useMemo(() => {
+    const query = (searchValue || "").trim().toLowerCase();
+
+    return displayCards
+      .filter((membership) => {
+        if (
+          statusFilter !== "All" &&
+          membership.membership_status !== statusFilter
+        ) {
+          return false;
+        }
+
+        if (!query) return true;
+
+        const searchableValues = [
+          membership.membership_number,
+          membership.display_number,
+          membership.membership_id,
+          membership.card_head_name,
+          membership.area,
+          membership.city,
+          membership.primary_phone,
+          membership.alternate_phone,
+          membership.email,
+          ...(membership.members || []).map((member) => member.name),
+        ];
+
+        return searchableValues.some((value) =>
+          String(value ?? "").toLowerCase().includes(query),
+        );
+      })
+      .sort((a, b) => {
+        const numberA = String(
+          a.membership_number ?? a.display_number ?? "",
+        );
+        const numberB = String(
+          b.membership_number ?? b.display_number ?? "",
+        );
+
+        const numberComparison = membershipNumberCollator.compare(
+          numberA,
+          numberB,
+        );
+
+        if (numberComparison !== 0) {
+          return numberComparison;
+        }
+
+        if (a.is_branch !== b.is_branch) {
+          return a.is_branch ? 1 : -1;
+        }
+
+        if (a.is_branch && b.is_branch) {
+          return membershipNumberCollator.compare(
+            String(a.suffix ?? ""),
+            String(b.suffix ?? ""),
+          );
+        }
+
+        return membershipNumberCollator.compare(
+          String(a.head_name ?? ""),
+          String(b.head_name ?? ""),
+        );
+      });
+  }, [displayCards, searchValue, statusFilter]);
+
+  function openMembership(membership) {
+    if (membership.is_branch) {
+      navigate(
+        `/memberships/${membership.parent_membership_row_id}?branchId=${membership.branch_id}`,
+        {
+          state: {
+            from: "memberships",
+          },
+        },
+      );
+      return;
+    }
+
+    navigate(`/memberships/${membership.id}`);
+  }
+
+  function handleExport() {
+    if (!canExportMemberships) return;
+
+    const headers = [
+      "Displayed Number",
+      "Record Type",
+      "Branch Of",
+      "Head of Membership",
+      "Area",
+      "City",
+      "Member Count",
+      "Status",
+      "Permanent Membership ID",
+    ];
+
+    const rows = filteredMemberships.map((membership) => [
+      getDisplayNumber(membership),
+      membership.is_branch ? "Branch" : "Membership",
+      membership.is_branch ? membership.membership_number : "",
+      membership.card_head_name || membership.head_name,
+      membership.area,
+      membership.city,
+      membership.member_count,
+      membership.membership_status,
+      membership.membership_id,
+    ]);
+
+    const escapeCsv = (value) =>
+      `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+    const csv = [headers, ...rows]
+      .map((row) => row.map(escapeCsv).join(","))
+      .join("\r\n");
+
+    const blob = new Blob(["\uFEFF", csv], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "church-desk-memberships.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+  }
+
+  if (isFellowshipLeader) {
+    return (
+      <section className="rounded-[16px] border border-[var(--border-soft)] bg-[var(--surface)] p-6">
+        <h1 className="text-[20px] font-extrabold text-[var(--text-primary)]">
+          Membership directory unavailable
+        </h1>
+
+        <p className="mt-2 text-[13px] leading-6 text-[var(--text-muted)]">
+          Fellowship Leaders can access members within their assigned
+          fellowships through the Members directory. General household
+          membership records are not available in this workspace.
+        </p>
+
+        <button
+          type="button"
+          onClick={() => navigate("/members")}
+          className="mt-4 rounded-xl bg-[var(--accent)] px-4 py-3 text-[12px] font-semibold text-[#17181B] transition hover:brightness-95"
+        >
+          Open Members
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-[1500px]">
+      <header className="mb-6">
+        <h1 className="text-[28px] font-extrabold tracking-[-0.8px] text-[var(--text-primary)] sm:text-[34px]">
+          Membership
+        </h1>
+
+        <p className="mt-2 text-[14px] text-[var(--text-muted)] sm:text-[16px]">
+          Manage church memberships and members · Current register:{" "}
+          {activeRegister?.name ?? "No finalised register"}
+        </p>
+      </header>
+
+      <div className="mb-8 flex flex-wrap items-center gap-3">
+        {canManageMemberships && (
+          <>
+            <ActionButton onClick={() => setImportModalOpen(true)}>
+              <ArrowDownToLine size={17} />
+              Import
+            </ActionButton>
+
+            <ActionButton primary onClick={() => setAddModalOpen(true)}>
+              <CirclePlus size={17} />
+              Add New Membership
+            </ActionButton>
+          </>
+        )}
+
+        {canExportMemberships && (
+          <ActionButton onClick={handleExport} disabled={loading}>
+            <ArrowUpFromLine size={17} />
+            Export
+          </ActionButton>
+        )}
+      </div>
+
+      <div className="mb-7 flex flex-col gap-3 xl:flex-row xl:items-center">
+        <label className="relative min-w-0 flex-1">
+          <Search
+            size={18}
+            className="pointer-events-none absolute left-[18px] top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+          />
+
+          <input
+            type="search"
+            value={searchValue || ""}
+            onChange={(event) => setSearchValue(event.target.value)}
+            placeholder="Search memberships, branches, members, phone numbers, address..."
+            aria-label="Search memberships"
+            className="h-[54px] w-full rounded-full border border-[var(--border-soft)] bg-[var(--surface-raised)] py-3 pl-[52px] pr-5 text-[13px] text-[var(--text-primary)] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:ring-4 focus:ring-[var(--accent)]/10"
+          />
+        </label>
+
+        <div className="flex flex-wrap gap-2">
+          {FILTERS.map((filter) => (
+            <button
+              key={filter}
+              type="button"
+              onClick={() => setStatusFilter(filter)}
+              className={`rounded-full border px-5 py-3 text-[13px] font-medium transition ${
+                statusFilter === filter
+                  ? "border-transparent bg-[var(--accent)] text-[#17181B]"
+                  : "border-[var(--border-soft)] bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)]"
+              }`}
+            >
+              {filter}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="mb-5 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] p-4 text-sm text-[var(--danger)]"
+        >
+          {error}
+
+          <button
+            type="button"
+            onClick={loadDirectory}
+            className="ml-3 font-semibold underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex min-h-[280px] items-center justify-center rounded-[28px] border border-[var(--border-soft)] bg-[var(--surface)]">
+          <p className="text-sm text-[var(--text-muted)]">
+            Loading memberships...
+          </p>
+        </div>
+      ) : filteredMemberships.length === 0 ? (
+        <div className="flex min-h-[280px] flex-col items-center justify-center rounded-[28px] border border-[var(--border-soft)] bg-[var(--surface)] px-6 text-center">
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--surface-muted)] text-[var(--text-secondary)]">
+            <Users size={24} />
+          </div>
+
+          <h2 className="text-[16px] font-bold text-[var(--text-primary)]">
+            {searchValue || statusFilter !== "All"
+              ? "No matching memberships"
+              : "No membership records yet"}
+          </h2>
+
+          <p className="mt-2 max-w-[390px] text-[13px] leading-6 text-[var(--text-muted)]">
+            {searchValue || statusFilter !== "All"
+              ? "Try a different search or status filter."
+              : "Memberships created in Church Desk will appear here."}
+          </p>
+
+          {!searchValue &&
+            statusFilter === "All" &&
+            canManageMemberships && (
+              <button
+                type="button"
+                onClick={() => setAddModalOpen(true)}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 py-3 text-[12px] font-semibold text-[var(--background)] transition hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
+              >
+                <CirclePlus size={15} />
+                Add New Membership
+              </button>
+            )}
+        </div>
+      ) : (
+        <>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="text-[12px] text-[var(--text-muted)]">
+              {filteredMemberships.length}{" "}
+              {filteredMemberships.length === 1 ? "record" : "records"}
+              {" · Includes lettered branches"}
+            </p>
+
+            <button
+              type="button"
+              onClick={loadDirectory}
+              disabled={loading}
+              className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-soft)] bg-[var(--surface-raised)] px-3 py-2 text-[12px] font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--surface-subtle)] disabled:opacity-50"
+            >
+              <RefreshCw size={14} />
+              Refresh
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
+            {filteredMemberships.map((membership) => (
+              <MembershipCard
+                key={membership.id}
+                membership={membership}
+                onOpen={openMembership}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+        <p>
+          Branch cards are linked to their parent membership. Permanent IDs do
+          not change when membership numbers change.
+        </p>
+
+        <p>{loading ? "Loading..." : `${filteredMemberships.length} shown`}</p>
+      </div>
+
+      {addModalOpen && canManageMemberships && (
+        <AddMembershipModal
+          onClose={() => setAddModalOpen(false)}
+          onCreated={async () => {
+            await loadDirectory();
+            setAddModalOpen(false);
+          }}
+        />
+      )}
+
+      {importModalOpen && canManageMemberships && (
+        <MembershipImportModal onClose={() => setImportModalOpen(false)} />
+      )}
+    </div>
+  );
+}

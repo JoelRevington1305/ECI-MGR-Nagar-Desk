@@ -1,0 +1,656 @@
+@import "tailwindcss";
+
+/* Make dark: utilities follow ChurchDesk's theme toggle. */
+@custom-variant dark (&:where(html[data-mode="dark"], html[data-mode="dark"] *));
+
+/* =========================================================
+   CHURCH DESK — TELE GRAF DESIGN SYSTEM
+   ========================================================= */
+
+@font-face {
+  font-family: "Telegraf";
+  src: url("./assets/fonts/Telegraf UltraLight 200.woff") format("woff");
+  font-style: normal;
+  font-weight: 200;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Telegraf";
+  src: url("./assets/fonts/TelegrafRegular_272984568a25d8528fe2de8b20b29011.woff") format("woff");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Telegraf";
+  src: url("./assets/fonts/Telegraf UltraBold 800.woff") format("woff");
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
+
+/* =========================================================
+   LIGHT MODE
+   ========================================================= */
+
+:root {
+  font-family: "Telegraf", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  color-scheme: light;
+
+  /* Core surfaces */
+  --background: #E8E9EB;
+  --surface: #F8F8F9;
+  --surface-muted: #E9EDEF;
+  --surface-subtle: #F1F2F3;
+  --surface-raised: #FFFFFF;
+
+  /* Typography */
+  --text-primary: #17181B;
+  --text-secondary: #64666A;
+  --text-muted: #96999B;
+  --text-inverse: #FFFFFF;
+
+  /* Borders */
+  --border: #E3E5E6;
+  --border-soft: #ECEDEE;
+  --border-strong: #D1D4D5;
+
+  /* Navigation */
+  --sidebar-bg: #101113;
+  --sidebar-surface: #292A2D;
+  --sidebar-hover: rgba(255, 255, 255, 0.09);
+  --sidebar-active: #45464A;
+  --sidebar-text: #FFFFFF;
+  --sidebar-muted: #A5A6A8;
+
+  /* Accent */
+  --accent: #A8ED48;
+  --accent-dark: #78B82E;
+  --accent-light: #E9F9C7;
+  --accent-border: #D0EE9C;
+  --accent-rgb: 168, 237, 72;
+
+  /* Semantic colours */
+  --success: #328B60;
+  --success-bg: #E4F2E9;
+  --success-border: #C5E4D0;
+
+  --danger: #D04F4B;
+  --danger-bg: #F9E9E7;
+  --danger-border: #F0CECA;
+
+  --warning: #B17B27;
+  --warning-bg: #F7F0DF;
+  --warning-border: #EBDDB8;
+
+  --info: #5486A9;
+  --info-bg: #E8F0F6;
+  --info-border: #CFDFEA;
+
+  /* Typography weights */
+  --font-light: 200;
+  --font-regular: 400;
+  --font-bold: 800;
+
+  /* Radius */
+  --radius-xs: 7px;
+  --radius-sm: 12px;
+  --radius-md: 17px;
+  --radius-lg: 23px;
+  --radius-xl: 29px;
+  --radius-2xl: 36px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-xs: 0 2px 5px rgba(15, 17, 20, 0.025);
+  --shadow-sm: 0 5px 15px rgba(15, 17, 20, 0.035);
+  --shadow-md: 0 10px 28px rgba(15, 17, 20, 0.055);
+  --shadow-lg: 0 18px 45px rgba(15, 17, 20, 0.075);
+  --shadow-overlay: 0 25px 75px rgba(0, 0, 0, 0.22);
+
+  /* Layout */
+  --sidebar-expanded: 264px;
+  --sidebar-collapsed: 76px;
+  --topbar-height: 76px;
+
+  /* Motion */
+  --transition-fast: 150ms ease;
+  --transition-normal: 220ms ease;
+  --transition-slow: 320ms ease;
+
+  /* Existing compatibility variables */
+  --cream: var(--background);
+  --paper: var(--surface);
+  --ink: var(--text-primary);
+  --ink-soft: var(--text-secondary);
+  --ink-faint: var(--text-muted);
+  --line: var(--border);
+  --line-soft: var(--border-soft);
+
+  --forest-950: #101113;
+  --forest-900: #17181B;
+  --forest-800: #292A2D;
+  --forest-700: #45464A;
+  --forest-600: #64666A;
+  --forest-100: #E9EDEF;
+  --forest-50: #F1F2F3;
+
+  --ok: var(--success);
+  --ok-bg: var(--success-bg);
+}
+
+/* =========================================================
+   DARK MODE
+   ========================================================= */
+
+html[data-mode="dark"] {
+  color-scheme: dark;
+
+  /* Neutral charcoal surfaces */
+  --background: #111111;
+  --surface: #1C1C1C;
+  --surface-muted: #242424;
+  --surface-subtle: #292929;
+  --surface-raised: #303030;
+
+  /* Typography */
+  --text-primary: #F6F6F4;
+  --text-secondary: #C0C1C1;
+  --text-muted: #85878A;
+  --text-inverse: #17181B;
+
+  /* Remove neutral outlines */
+  --border: transparent;
+  --border-soft: transparent;
+  --border-strong: transparent;
+
+  /* Navigation */
+  --sidebar-bg: #08090A;
+  --sidebar-surface: #25272B;
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-active: #414349;
+  --sidebar-text: #FFFFFF;
+  --sidebar-muted: #999B9F;
+
+  /* Accent */
+  --accent: #B5F45B;
+  --accent-dark: #8FCB40;
+  --accent-light: #30421D;
+  --accent-border: #536E34;
+  --accent-rgb: 181, 244, 91;
+
+  /* Semantic colours */
+  --success: #75C99A;
+  --success-bg: #20382B;
+  --success-border: #365C45;
+
+  --danger: #F08A84;
+  --danger-bg: #402725;
+  --danger-border: #68403D;
+
+  --warning: #E4BB6B;
+  --warning-bg: #40351F;
+  --warning-border: #66532D;
+
+  --info: #8DBBE0;
+  --info-bg: #243747;
+  --info-border: #3B566D;
+
+  /* Shadows */
+  --shadow-xs: 0 2px 5px rgba(0, 0, 0, 0.12);
+  --shadow-sm: 0 5px 15px rgba(0, 0, 0, 0.15);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.20);
+  --shadow-lg: 0 18px 45px rgba(0, 0, 0, 0.28);
+  --shadow-overlay: 0 25px 75px rgba(0, 0, 0, 0.45);
+
+  --ok: var(--success);
+  --ok-bg: var(--success-bg);
+}
+
+/* Remove hardcoded neutral outlines in dark mode.
+   Accent and semantic status borders remain unaffected. */
+html[data-mode="dark"] [class*="border-gray-"],
+html[data-mode="dark"] [class*="border-slate-"] {
+  border-color: transparent !important;
+}
+
+/* =========================================================
+   ACCENT THEME COMPATIBILITY
+   Existing saved accent themes remain supported.
+   ========================================================= */
+
+html[data-theme="sage"] {
+  --accent: #668B79;
+  --accent-dark: #426957;
+  --accent-light: #E5EEE8;
+  --accent-border: #C9DCCF;
+  --accent-rgb: 102, 139, 121;
+}
+
+html[data-theme="ocean"] {
+  --accent: #6489AB;
+  --accent-dark: #426582;
+  --accent-light: #E5EDF4;
+  --accent-border: #C8D9E8;
+  --accent-rgb: 100, 137, 171;
+}
+
+html[data-theme="terracotta"] {
+  --accent: #BB806B;
+  --accent-dark: #925C49;
+  --accent-light: #F3E8E2;
+  --accent-border: #E8CFC3;
+  --accent-rgb: 187, 128, 107;
+}
+
+html[data-theme="lavender"] {
+  --accent: #9184B5;
+  --accent-dark: #6E608F;
+  --accent-light: #EEEAF5;
+  --accent-border: #D9D0E9;
+  --accent-rgb: 145, 132, 181;
+}
+
+html[data-theme="olive"] {
+  --accent: #92935F;
+  --accent-dark: #6E7142;
+  --accent-light: #EFF0E2;
+  --accent-border: #DADCC1;
+  --accent-rgb: 146, 147, 95;
+}
+
+html[data-theme="rose"] {
+  --accent: #B77E91;
+  --accent-dark: #92596D;
+  --accent-light: #F3E8EC;
+  --accent-border: #E9CFD8;
+  --accent-rgb: 183, 126, 145;
+}
+
+html[data-theme="teal"] {
+  --accent: #57958F;
+  --accent-dark: #36736D;
+  --accent-light: #E1EFED;
+  --accent-border: #C4DFDC;
+  --accent-rgb: 87, 149, 143;
+}
+
+html[data-theme="amber"] {
+  --accent: #B28A4F;
+  --accent-dark: #87662F;
+  --accent-light: #F4EDDF;
+  --accent-border: #E7D9BD;
+  --accent-rgb: 178, 138, 79;
+}
+
+/* =========================================================
+   GLOBAL RESET
+   ========================================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--background);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: "Telegraf", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  transition:
+    background-color var(--transition-normal),
+    color var(--transition-normal);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin-top: 0;
+  color: var(--text-primary);
+  font-family: "Telegraf", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+h1 {
+  letter-spacing: -0.055em;
+}
+
+::selection {
+  background: var(--accent);
+  color: #111214;
+}
+
+/* =========================================================
+   SHARED SCROLLBARS
+   ========================================================= */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 20px;
+}
+
+/* =========================================================
+   SHARED SURFACE UTILITIES
+   ========================================================= */
+
+.cd-page {
+  color: var(--text-primary);
+}
+
+.cd-panel {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.cd-card {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--surface-muted);
+}
+
+.cd-muted {
+  color: var(--text-muted);
+}
+
+.cd-secondary {
+  color: var(--text-secondary);
+}
+
+.cd-heading {
+  color: var(--text-primary);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+.cd-accent {
+  background: var(--accent);
+  color: #17181B;
+}
+
+.cd-control {
+  min-height: 42px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.cd-control:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
+}
+
+/* Keep native form controls readable in both modes */
+input,
+textarea,
+select {
+  color: var(--text-primary);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+/* Smooth theme transitions */
+body,
+main,
+header,
+footer,
+aside,
+section,
+article,
+button,
+input,
+textarea,
+select,
+[role="dialog"] {
+  transition:
+    background-color var(--transition-normal),
+    border-color var(--transition-normal),
+    color var(--transition-normal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+
+/* =========================================================
+   CHURCH DESK — HIDDEN SCROLLBARS
+   Scrolling remains fully functional.
+   ========================================================= */
+
+.cd-hide-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.cd-hide-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* =========================================================
+   CHURCH DESK — GLOBAL TOOLTIP SYSTEM
+   Use data-tooltip="Tooltip text" on any element.
+   ========================================================= */
+
+[data-tooltip] {
+  position: relative;
+}
+
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  z-index: 99999;
+
+  left: 50%;
+  bottom: calc(100% + 9px);
+  transform: translate(-50%, 4px);
+
+  width: max-content;
+  max-width: 240px;
+  padding: 7px 10px;
+
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+
+  background: #242424;
+  color: #F5F5F2;
+
+  font-family: "Telegraf", sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+
+  white-space: normal;
+  text-align: center;
+
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.16);
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease,
+    visibility 150ms ease;
+}
+
+/* Show on hover and keyboard focus */
+[data-tooltip]:hover::after,
+[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* Light mode */
+html[data-mode="light"] [data-tooltip]::after,
+html:not([data-mode="dark"]) [data-tooltip]::after {
+  background: #252525;
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Dark mode */
+html[data-mode="dark"] [data-tooltip]::after {
+  background: #303030;
+  color: #F5F5F2;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+}
+
+/* Small screens */
+@media (max-width: 640px) {
+  [data-tooltip]::after {
+    max-width: 190px;
+    font-size: 10.5px;
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  [data-tooltip]::after {
+    transition: none;
+  }
+}
+
+
+
+
+/* =========================================================
+   CHURCH DESK — SIDEBAR TOOLTIP
+   Rendered through a React portal outside the sidebar.
+   ========================================================= */
+
+.cd-sidebar-tooltip {
+  position: fixed;
+  z-index: 2147483647;
+  pointer-events: none;
+
+  transform: translateY(-50%);
+
+  width: max-content;
+  max-width: 240px;
+
+  padding: 7px 11px;
+  border-radius: 8px;
+
+  background: #252525;
+  color: #FFFFFF;
+
+  font-family: "Telegraf", sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+
+  white-space: normal;
+  text-align: left;
+
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.22);
+
+  animation: cd-tooltip-in 120ms ease-out;
+}
+
+html[data-mode="dark"] .cd-sidebar-tooltip {
+  background: #303030;
+  color: #F5F5F2;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.4);
+}
+
+@keyframes cd-tooltip-in {
+  from {
+    opacity: 0;
+    transform: translate(3px, -50%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+/* Keep sidebar scrolling functional while hiding its scrollbar. */
+.cd-hide-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.cd-hide-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
