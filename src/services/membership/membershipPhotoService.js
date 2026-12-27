@@ -5,6 +5,7 @@ const BUCKET = "ChurchDeskBucket";
 const FOLDER = "membership-photos";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const SIGNED_URL_EXPIRY = 60 * 60;
 
 const ALLOWED_TYPES = new Set([
   "image/jpeg",
@@ -34,6 +35,8 @@ export function validateMembershipHeadPhoto(file) {
   }
 }
 
+// Retained for compatibility with existing callers.
+// Do not use this function to display private-bucket images.
 export function getMembershipHeadPhotoUrl(path) {
   if (!path) return null;
 
@@ -46,6 +49,28 @@ export function getMembershipHeadPhotoUrl(path) {
     .getPublicUrl(path);
 
   return data.publicUrl || null;
+}
+
+// Use this function whenever a private membership photo
+// needs to be displayed in the application.
+export async function getMembershipHeadPhotoSignedUrl(path) {
+  if (!path) return null;
+
+  // Preserve compatibility with existing externally hosted URLs.
+  if (/^https?:\/\//i.test(path)) {
+    return path;
+  }
+
+  const { data, error } = await supabase.storage
+    .from(BUCKET)
+    .createSignedUrl(path, SIGNED_URL_EXPIRY);
+
+  if (error) {
+    console.error("Could not generate membership photo URL:", error);
+    return null;
+  }
+
+  return data?.signedUrl || null;
 }
 
 export async function uploadMembershipHeadPhoto(file, membershipId) {

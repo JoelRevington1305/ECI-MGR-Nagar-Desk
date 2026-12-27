@@ -40,7 +40,7 @@ import MembershipHistory from "./MembershipHistory";
 import AddMemberModal from "./AddMemberModal";
 import EditMembershipModal from "./EditMembershipModal";
 import CreateBranchFromMemberModal from "./CreateBranchFromMemberModal";
-import { getMembershipHeadPhotoUrl } from "../../services/membership/membershipPhotoService";
+import { getMembershipHeadPhotoSignedUrl } from "../../services/membership/membershipPhotoService";
 import MembershipStructure from "./MembershipStructure";
 
 const inputClass =
@@ -423,6 +423,9 @@ export default function MembershipDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [photoUrl, setPhotoUrl] = useState(null);
+const [photoFailed, setPhotoFailed] = useState(false);
+
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [editMembershipOpen, setEditMembershipOpen] = useState(false);
   const [drawer, setDrawer] = useState(null);
@@ -477,6 +480,30 @@ export default function MembershipDetailsPage() {
   }, [loadDetails]);
 
   const membership = details?.membership;
+  useEffect(() => {
+  let isActive = true;
+
+  setPhotoUrl(null);
+  setPhotoFailed(false);
+
+  async function loadMembershipPhoto() {
+    if (!membership?.head_photo_path) return;
+
+    const signedUrl = await getMembershipHeadPhotoSignedUrl(
+      membership.head_photo_path,
+    );
+
+    if (isActive) {
+      setPhotoUrl(signedUrl);
+    }
+  }
+
+  loadMembershipPhoto();
+
+  return () => {
+    isActive = false;
+  };
+}, [membership?.head_photo_path]);
   const isBranchView = Boolean(details?.isBranchView);
   const selectedBranch = details?.selectedBranch || null;
   const head = details?.head || null;
@@ -737,7 +764,6 @@ export default function MembershipDetailsPage() {
 
   if (!details || !membership) return null;
 
-  const photoUrl = getMembershipHeadPhotoUrl(membership.head_photo_path);
   const displayName = isBranchView
     ? selectedBranch?.branch_name || `Branch ${selectedBranch?.suffix || ""}`
     : head?.name || "Membership profile";
@@ -795,19 +821,21 @@ export default function MembershipDetailsPage() {
           <div className="relative grid grid-cols-1 gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-8 lg:p-6">
             <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
               <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-[#E3E1DA] dark:border-transparent bg-[#EAE9E5] dark:bg-[#2A2A2A] sm:w-[250px] lg:w-[280px]">
-                {photoUrl ? (
-                  <img
-                    src={photoUrl}
-                    alt={`Head of membership: ${head?.name || "Unknown"}`}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#EAE9E5,#F5F4F0)] dark:bg-[#2A2A2A] text-[#929189] dark:text-[#A5A59D]">
-                    <UserRound size={42} strokeWidth={1.25} />
-                  </div>
-                )}
-                <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/[0.04]" />
-              </div>
+  {photoUrl && !photoFailed ? (
+    <img
+      src={photoUrl}
+      alt={`Head of membership: ${head?.name || "Unknown"}`}
+      onError={() => setPhotoFailed(true)}
+      className="h-full w-full object-cover"
+    />
+  ) : (
+    <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#EAE9E5,#F5F4F0)] dark:bg-[#2A2A2A] text-[#929189] dark:text-[#A5A59D]">
+      <UserRound size={42} strokeWidth={1.25} />
+    </div>
+  )}
+
+  <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/[0.04]" />
+</div>
 
               <div className="min-w-0 flex-1 py-1">
                 <div className="mb-2.5 flex flex-wrap items-center gap-2">

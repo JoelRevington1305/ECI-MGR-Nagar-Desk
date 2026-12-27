@@ -14,7 +14,7 @@ import { getMembershipDirectory } from "../../services/membershipService";
 import { useAuth } from "../auth/AuthContext";
 import AddMembershipModal from "./AddMembershipModal";
 import MembershipImportModal from "./import/MembershipImportModal";
-import { getMembershipHeadPhotoUrl } from "../../services/membership/membershipPhotoService";
+import { getMembershipHeadPhotoSignedUrl } from "../../services/membership/membershipPhotoService";
 
 const FILTERS = ["All", "Active", "Inactive"];
 
@@ -73,17 +73,67 @@ function getDisplayNumber(membership) {
   return String(number);
 }
 
+
 function MembershipCard({ membership, onOpen }) {
   const displayNumber = getDisplayNumber(membership);
   const isBranch = membership.is_branch === true;
 
   const area = [membership.area, membership.city].filter(Boolean).join(", ");
 
-  const imageUrl =
-    getMembershipHeadPhotoUrl(membership.head_photo_path) ||
-    membership.head_photo_url ||
-    membership.photo_url ||
-    membership.head_photo;
+  const [imageUrl, setImageUrl] = useState(null);
+  const [imageFailed, setImageFailed] = useState(false);
+
+  const photoPath = membership.head_photo_path;
+
+  useEffect(() => {
+    let isActive = true;
+
+    setImageUrl(null);
+    setImageFailed(false);
+
+    async function loadPhoto() {
+      // First preference: the actual stored Storage path.
+      if (photoPath) {
+        const signedUrl =
+          await getMembershipHeadPhotoSignedUrl(photoPath);
+
+        if (isActive) {
+          setImageUrl(signedUrl);
+        }
+
+        return;
+      }
+
+      // Compatibility with older membership records.
+      const legacyUrl =
+        membership.head_photo_url ||
+        membership.photo_url ||
+        membership.head_photo ||
+        null;
+
+      if (isActive) {
+        setImageUrl(legacyUrl);
+      }
+    }
+
+    loadPhoto();
+
+    return () => {
+      isActive = false;
+    };
+  }, [
+    photoPath,
+    membership.head_photo_url,
+    membership.photo_url,
+    membership.head_photo,
+  ]);
+
+  const placeholderImage =
+    "https://csyylshgxedhvojaikph.supabase.co/storage/v1/object/sign/ChurchDeskBucket/membership-photos/Minimalist%20Geometric%20Family%20Icon.jpg?token=eyJraWQiOiI2YjYzNzg2Mi02MzQwLTQzODktOTFmMy0zNDllZWRjNjU4OTYiLCJhbGciOiJIUzUxMiJ9.eyJ1cmwiOiJDaHVyY2hEZXNrQnVja2V0L21lbWJlcnNoaXAtcGhvdG9zL01pbmltYWxpc3QgR2VvbWV0cmljIEZhbWlseSBJY29uLmpwZyIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3OTYwNjEzNzMsImV4cCI6MTgyNzU5NzM3M30.tCykejlpI5FIEIjnS39uePZjaVo3-p0LfVcMzQRQpWoV7VRIHpAYow-c01Rx91xS6_o-evX6KyvaMX-YLPDyEQ";
+
+  const displayImage = imageUrl && !imageFailed
+    ? imageUrl
+    : placeholderImage;
 
   return (
     <article
@@ -100,31 +150,21 @@ function MembershipCard({ membership, onOpen }) {
       }}
       className="group relative isolate h-[290px] cursor-pointer overflow-hidden rounded-[24px] border border-white/60 bg-[#252525] shadow-[0_4px_15px_rgba(15,15,20,0.08)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-white/80 hover:shadow-[0_14px_32px_rgba(15,15,20,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536bd6] focus-visible:ring-offset-2"
     >
-      {imageUrl ? (
-        <img
-          src={imageUrl}
-          alt={
-            membership.card_head_name ||
-            membership.head_name ||
-            membership.head?.name ||
-            "Head not assigned"
+      <img
+        src={displayImage}
+        alt={
+          membership.card_head_name ||
+          membership.head_name ||
+          membership.head?.name ||
+          "Head not assigned"
+        }
+        onError={() => {
+          if (!imageFailed) {
+            setImageFailed(true);
           }
-          className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.035]"
-        />
-      ) : (
-        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#777984] via-[#41434c] to-[#17181d]">
-          <img
-            src="https://csyylshgxedhvojaikph.supabase.co/storage/v1/object/sign/ChurchDeskBucket/membership-photos/Minimalist%20Geometric%20Family%20Icon.jpg?token=eyJraWQiOiI2YjYzNzg2Mi02MzQwLTQzODktOTFmMy0zNDllZWRjNjU4OTYiLCJhbGciOiJIUzUxMiJ9.eyJ1cmwiOiJDaHVyY2hEZXNrQnVja2V0L21lbWJlcnNoaXAtcGhvdG9zL01pbmltYWxpc3QgR2VvbWV0cmljIEZhbWlseSBJY29uLmpwZyIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3OTYwNjEzNzMsImV4cCI6MTgyNzU5NzM3M30.tCykejlpI5FIEIjnS39uePZjaVo3-p0LfVcMzQRQpWoV7VRIHpAYow-c01Rx91xS6_o-evX6KyvaMX-YLPDyEQ"
-            alt={
-              membership.card_head_name ||
-              membership.head_name ||
-              membership.head?.name ||
-              "Head not assigned"
-            }
-            className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.035]"
-          />
-        </div>
-      )}
+        }}
+        className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+      />
 
       <div
         className="pointer-events-none absolute inset-0 z-[5] bg-gradient-to-b from-black/0 via-black/5 via-[38%] to-black/85"
@@ -212,6 +252,7 @@ function MembershipCard({ membership, onOpen }) {
     </article>
   );
 }
+
 
 export default function MembershipPage() {
   const navigate = useNavigate();
